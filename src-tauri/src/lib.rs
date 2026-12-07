@@ -197,9 +197,7 @@ fn deliver(app: &AppHandle, shared: &Shared, text: String) -> Phase {
     // Hide first so the overlay can never be the paste target.
     overlay::hide(app);
     match paste::paste(&text, restore) {
-        Ok(()) => {
-            overlay::flash(app, "done", "Pasted");
-        }
+        Ok(()) => {}
         Err(e) => {
             overlay::flash(app, "error", &e);
         }

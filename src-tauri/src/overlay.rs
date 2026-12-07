@@ -56,6 +56,14 @@ fn show_window(app: &AppHandle) {
     let app2 = app.clone();
     let _ = app.run_on_main_thread(move || {
         let Some(w) = window(&app2) else { return };
+        #[cfg(windows)]
+        let visible = w.hwnd().is_ok_and(|h| unsafe {
+            windows::Win32::UI::WindowsAndMessaging::IsWindowVisible(
+                windows::Win32::Foundation::HWND(h.0 as _),
+            )
+            .as_bool()
+        });
+        #[cfg(not(windows))]
         let visible = w.is_visible().unwrap_or(false);
         if !visible {
             position(&app2, &w);
@@ -115,7 +123,20 @@ pub fn flash(app: &AppHandle, state: &str, text: &str) {
 
 pub fn hide(app: &AppHandle) {
     GENERATION.fetch_add(1, Ordering::SeqCst);
-    if let Some(w) = window(app) {
+    let app2 = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        let Some(w) = window(&app2) else { return };
+        // On Windows the overlay is shown with ShowWindow, so Tauri still thinks it is
+        // hidden and w.hide() would do nothing. Hide it the same way it was shown.
+        #[cfg(windows)]
+        if let Ok(hwnd) = w.hwnd() {
+            use windows::Win32::Foundation::HWND;
+            use windows::Win32::UI::WindowsAndMessaging::*;
+            unsafe {
+                let _ = ShowWindow(HWND(hwnd.0 as _), SW_HIDE);
+            }
+            return;
+        }
         let _ = w.hide();
-    }
+    });
 }
