@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="stylesheet" href="overlay.css" />
+    <title>Rove VoiceTranscription Overlay</title>
+    <script type="module" src="/overlay.js" defer></script>
+  </head>
+  <body>
+    <div class="pill" id="pill" data-state="recording">
+      <span class="dot" aria-hidden="true"></span>
+      <canvas id="wave" width="200" height="40"></canvas>
+      <span class="message" id="message"></span>
+      <span class="timer" id="timer">0:00</span>
+      <button class="btn stop" id="stop" type="button" title="Stop and transcribe">✓</button>
+      <button class="btn cancel" id="cancel" type="button" title="Cancel (Esc)">✕</button>
+    </div>
+  </body>
+</html>

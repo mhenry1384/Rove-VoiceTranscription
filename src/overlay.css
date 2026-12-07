@@ -1,0 +1,112 @@
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: transparent;
+  overflow: hidden;
+  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+  user-select: none;
+  cursor: default;
+}
+
+.pill {
+  position: absolute;
+  inset: 4px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 10px 0 16px;
+  border-radius: 999px;
+  background: rgba(22, 22, 26, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #f2f2f4;
+}
+
+.dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #ff4d4f;
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.8); }
+}
+
+#wave {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+}
+
+.message {
+  display: none;
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.message small {
+  display: block;
+  color: #a6a6b0;
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.timer {
+  flex: none;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: #c8c8d0;
+}
+
+.btn {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  font-size: 15px;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.12);
+  cursor: pointer;
+}
+
+.btn:hover { background: rgba(255, 255, 255, 0.22); }
+.btn.stop { background: #2f6df6; }
+.btn.stop:hover { background: #4a80f8; }
+
+/* States */
+.pill:not([data-state="recording"]) #wave,
+.pill:not([data-state="recording"]) .timer,
+.pill:not([data-state="recording"]) .stop { display: none; }
+
+.pill:not([data-state="recording"]) .message { display: block; }
+
+.pill[data-state="done"] .cancel,
+.pill[data-state="info"] .cancel { display: none; }
+
+.pill[data-state="transcribing"] .dot {
+  background: #2f6df6;
+  animation: spin-dot 0.9s ease-in-out infinite;
+}
+
+@keyframes spin-dot {
+  0%, 100% { transform: translateX(-3px); }
+  50% { transform: translateX(3px); }
+}
+
+.pill[data-state="pending"] .dot { background: #f5a623; animation: none; }
+.pill[data-state="done"] .dot { background: #34c759; animation: none; }
+.pill[data-state="info"] .dot { background: #a6a6b0; animation: none; }
+.pill[data-state="error"] .dot { background: #ff4d4f; animation: none; }
+.pill[data-state="error"] { border-color: rgba(255, 77, 79, 0.6); }

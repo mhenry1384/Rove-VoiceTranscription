@@ -1,0 +1,58 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Rove VoiceTranscription",
+  "version": "1.0.0",
+  "identifier": "com.rove.voicetranscription",
+  "build": {
+    "beforeDevCommand": "pnpm dev:web",
+    "devUrl": "http://127.0.0.1:5848",
+    "beforeBuildCommand": "pnpm build:web",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "macOSPrivateApi": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "Rove VoiceTranscription",
+        "url": "index.html",
+        "width": 640,
+        "height": 760,
+        "minWidth": 480,
+        "minHeight": 480,
+        "visible": false,
+        "center": true
+      },
+      {
+        "label": "overlay",
+        "title": "Rove VoiceTranscription Overlay",
+        "url": "overlay.html",
+        "width": 380,
+        "height": 64,
+        "visible": false,
+        "focus": false,
+        "decorations": false,
+        "transparent": true,
+        "shadow": false,
+        "resizable": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ]
+  }
+}

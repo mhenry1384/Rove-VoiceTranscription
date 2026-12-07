@@ -1,0 +1,17 @@
+{
+  "name": "rove-voicetranscription",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "tauri dev",
+    "dev:web": "vite --host 127.0.0.1",
+    "build": "tauri build --no-bundle",
+    "build:web": "vite build",
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.12.6",
+    "vite": "8.3.8"
+  }
+}

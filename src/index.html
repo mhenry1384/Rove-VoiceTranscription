@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="styles.css" />
+    <title>Rove VoiceTranscription</title>
+    <script type="module" src="/main.js" defer></script>
+  </head>
+  <body>
+    <header class="top">
+      <span class="brand-mark" aria-hidden="true">🎙</span>
+      <h1>Rove VoiceTranscription</h1>
+      <span class="version" id="version"></span>
+      <span class="status" id="status" role="status"></span>
+    </header>
+
+    <main>
+      <section>
+        <h2>Recent transcriptions</h2>
+        <p class="hint">The last five things you said. Copy one to paste it again.</p>
+        <ol class="history" id="history"></ol>
+        <button type="button" class="link-button" id="clear-history">Clear</button>
+      </section>
+
+      <section>
+        <h2>Shortcut</h2>
+        <label class="field">
+          <span>Key</span>
+          <select id="hotkey"></select>
+        </label>
+        <label class="field" id="combo-field" hidden>
+          <span>Key combination</span>
+          <input id="combo" type="text" spellcheck="false" placeholder="CommandOrControl+Shift+Space" />
+          <small>Examples: <code>CommandOrControl+Shift+Space</code>, <code>Alt+Space</code>, <code>F9</code>, <code>Super+H</code></small>
+        </label>
+        <div class="field">
+          <span>How it works</span>
+          <label class="radio"><input type="radio" name="mode" value="toggle" /> Press to start, press again to stop</label>
+          <label class="radio"><input type="radio" name="mode" value="hold" /> Hold while talking (push to talk)</label>
+        </div>
+        <p class="hint">Esc cancels a recording, or discards a transcription that is waiting for a text box.</p>
+      </section>
+
+      <section>
+        <h2>Pasting</h2>
+        <div class="field">
+          <span>When no text box has focus</span>
+          <label class="radio"><input type="radio" name="paste" value="smart" /> Wait, and paste as soon as I click in a text box</label>
+          <label class="radio"><input type="radio" name="paste" value="always" /> Paste right away anyway</label>
+        </div>
+        <label class="check"><input type="checkbox" id="restore" /> Put my previous clipboard back after pasting</label>
+      </section>
+
+      <section>
+        <h2>Google Gemini</h2>
+        <label class="field">
+          <span>API key</span>
+          <div class="row">
+            <input id="api-key" type="password" spellcheck="false" autocomplete="off" placeholder="Paste your Gemini API key" />
+            <button type="button" id="toggle-key" class="small">Show</button>
+          </div>
+          <small>Get a free key at <a href="#" id="key-link">aistudio.google.com/apikey</a>.</small>
+        </label>
+        <label class="field">
+          <span>Model</span>
+          <div class="row">
+            <input id="model" type="text" list="models" spellcheck="false" />
+            <button type="button" id="load-models" class="small">Load list</button>
+          </div>
+          <datalist id="models"></datalist>
+          <small><code>gemini-flash-latest</code> is fast and free. "Load list" also checks that your key works.</small>
+        </label>
+        <label class="field">
+          <span>Extra instructions (optional)</span>
+          <textarea id="extra" rows="3" placeholder="e.g. Leave out filler words like um and uh. Names I use: Rove, Tauri."></textarea>
+        </label>
+      </section>
+
+      <section>
+        <h2>General</h2>
+        <label class="field">
+          <span>Microphone</span>
+          <select id="microphone"></select>
+        </label>
+        <label class="check"><input type="checkbox" id="autostart" /> Start when I sign in</label>
+      </section>
+    </main>
+  </body>
+</html>
