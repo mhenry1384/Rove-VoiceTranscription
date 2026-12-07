@@ -46,8 +46,7 @@ Windows:
 ```powershell
 pnpm install
 pnpm build          # release exe at src-tauri/target/release/rove-voicetranscription.exe
-powershell -ExecutionPolicy Bypass -File scripts
-egister.ps1   # Start menu shortcut
+powershell -ExecutionPolicy Bypass -File scripts\register.ps1   # Start menu shortcut
 ```
 
 macOS:
