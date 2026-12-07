@@ -34,9 +34,9 @@ The key is stored in plain text in the app's config folder, never in this reposi
 - **macOS**: on first launch macOS asks for Accessibility permission (System Settings >
   Privacy & Security > Accessibility). Turn it on for Rove VoiceTranscription: the shortcut,
   pasting and text box detection all need it. The microphone permission is asked for on the
-  first recording. A locally built app is only ad-hoc signed, so after a rebuild macOS may
-  treat it as a new app: if the shortcut stops working, remove the app from the Accessibility
-  list and add it again.
+  first recording. Quit and reopen the app after granting Accessibility; a copy started
+  before that doesn't receive key presses. If the shortcut still does nothing, check Input
+  Monitoring in the same place too.
 - **Linux**: X11 only (the key listener doesn't work on Wayland). Text box detection isn't
   available, so text is always pasted right away.
 
@@ -53,12 +53,26 @@ powershell -ExecutionPolicy Bypass -File scripts\register.ps1   # Start menu sho
 macOS:
 
 ```sh
+scripts/mac-signing-cert.sh     # once per Mac: self-signed signing certificate
 pnpm install
 pnpm tauri build --bundles app
-open "src-tauri/target/release/bundle/macos/Rove VoiceTranscription.app"
+ln -sfn "$PWD/src-tauri/target/release/bundle/macos/Rove VoiceTranscription.app" \
+        "/Applications/Rove VoiceTranscription.app"     # once: link it into Applications
+open "/Applications/Rove VoiceTranscription.app"
 ```
 
 The app lives in the menu bar (no Dock icon). Run it from the `.app` bundle, not the bare
 binary, so macOS shows the microphone prompt and lists the app under Accessibility.
+
+Builds are signed with the "Rove Local Code Signing" certificate from
+`scripts/mac-signing-cert.sh` (the build fails without it). Because every build has the
+same signer, macOS keeps the Accessibility permission across rebuilds. If the app ever
+loses it and isn't listed under Accessibility (e.g. on a managed Mac with no + button),
+reset it so macOS asks again, then reopen the app:
+
+```sh
+tccutil reset Accessibility com.rove.voicetranscription
+tccutil reset ListenEvent com.rove.voicetranscription
+```
 
 Recordings are limited to 7 minutes (Gemini's 20 MB limit for inline audio).
