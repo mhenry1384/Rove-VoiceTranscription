@@ -31,12 +31,12 @@ The key is stored in plain text in the app's config folder, never in this reposi
 ## Platforms
 
 - **Windows**: fully supported.
-- **macOS**: on first launch macOS asks for Accessibility permission (System Settings >
-  Privacy & Security > Accessibility). Turn it on for Rove VoiceTranscription: the shortcut,
-  pasting and text box detection all need it. The microphone permission is asked for on the
-  first recording. Quit and reopen the app after granting Accessibility; a copy started
-  before that doesn't receive key presses. If the shortcut still does nothing, check Input
-  Monitoring in the same place too.
+- **macOS**: the app needs two permissions, both under System Settings > Privacy & Security:
+  **Accessibility** (pasting, text box detection) and **Input Monitoring** (the shortcut;
+  without it the app never sees key presses). macOS asks for both on first launch; the
+  microphone permission is asked for on the first recording. **Quit and reopen the app after
+  granting them.** A copy that started before they were granted keeps running without key
+  presses, so the shortcut does nothing even though both switches show as on.
 - **Linux**: X11 only (the key listener doesn't work on Wayland). Text box detection isn't
   available, so text is always pasted right away.
 
@@ -66,13 +66,18 @@ binary, so macOS shows the microphone prompt and lists the app under Accessibili
 
 Builds are signed with the "Rove Local Code Signing" certificate from
 `scripts/mac-signing-cert.sh` (the build fails without it). Because every build has the
-same signer, macOS keeps the Accessibility permission across rebuilds. If the app ever
-loses it and isn't listed under Accessibility (e.g. on a managed Mac with no + button),
-reset it so macOS asks again, then reopen the app:
+same signer, macOS keeps the permissions across rebuilds. Switching signers (for example
+the first signed build after ad-hoc ones) makes macOS treat it as a new app: grant both
+permissions again, then reopen the app.
+
+If the shortcut stops working and the app isn't listed under Accessibility or Input
+Monitoring (e.g. on a managed Mac with no + button), reset its permissions so macOS asks
+again, allow both prompts, then quit and reopen the app:
 
 ```sh
 tccutil reset Accessibility com.rove.voicetranscription
 tccutil reset ListenEvent com.rove.voicetranscription
+open "/Applications/Rove VoiceTranscription.app"
 ```
 
 Recordings are limited to 7 minutes (Gemini's 20 MB limit for inline audio).
