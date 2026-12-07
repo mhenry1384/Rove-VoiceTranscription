@@ -2,6 +2,8 @@
 
 use base64::Engine;
 use serde_json::{json, Value};
+use std::collections::HashMap;
+use std::sync::{LazyLock, Mutex};
 use std::time::Duration;
 
 const API: &str = "https://generativelanguage.googleapis.com/v1beta";
@@ -10,6 +12,18 @@ const PROMPT: &str = "You are a speech-to-text engine. Transcribe the speech in 
 exactly as spoken, in the language it is spoken in, with correct punctuation and \
 capitalization. Output only the transcript: no commentary, labels, quotes, or timestamps. \
 If there is no intelligible speech, output nothing at all.";
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Thinking {
+    Budget,
+    Minimal,
+    Low,
+    Default,
+}
+
+/// The thinking setting each model accepted, so later requests skip the ones it rejects.
+static THINKING: LazyLock<Mutex<HashMap<String, Thinking>>> =
+    LazyLock::new(|| Mutex::new(HashMap::new()));
 
 fn client() -> Result<reqwest::blocking::Client, String> {
     reqwest::blocking::Client::builder()
@@ -42,11 +56,16 @@ pub fn transcribe(api_key: &str, model: &str, wav: &[u8], extra: &str) -> Result
         system.push_str("\n\nAdditional instructions from the user:\n");
         system.push_str(extra.trim());
     }
-    let body = |no_thinking: bool| {
+    // How to keep the model from thinking, which only adds delay to a transcription.
+    // Gemini 2.5 takes a thinking budget; Gemini 3 takes a thinking level, and some
+    // models reject one or the other with a bare "invalid argument".
+    let body = |thinking: Thinking| {
         let mut generation = json!({ "temperature": 0 });
-        if no_thinking {
-            // Thinking only adds delay to a transcription.
-            generation["thinkingConfig"] = json!({ "thinkingBudget": 0 });
+        match thinking {
+            Thinking::Budget => generation["thinkingConfig"] = json!({ "thinkingBudget": 0 }),
+            Thinking::Minimal => generation["thinkingConfig"] = json!({ "thinkingLevel": "minimal" }),
+            Thinking::Low => generation["thinkingConfig"] = json!({ "thinkingLevel": "low" }),
+            Thinking::Default => {}
         }
         json!({
             "systemInstruction": { "parts": [{ "text": system }] },
@@ -61,26 +80,52 @@ pub fn transcribe(api_key: &str, model: &str, wav: &[u8], extra: &str) -> Result
         })
     };
 
-    let url = format!("{API}/models/{}:generateContent", model_id(model));
+    let id = model_id(model);
+    let url = format!("{API}/models/{id}:generateContent");
     let client = client()?;
-    let send = |payload: Value| -> Result<(reqwest::StatusCode, String), String> {
-        let resp = client
-            .post(&url)
-            .header("x-goog-api-key", api_key.trim())
-            .json(&payload)
-            .send()
-            .map_err(|e| format!("Could not reach Gemini: {e}"))?;
-        let status = resp.status();
-        Ok((status, resp.text().unwrap_or_default()))
+    let send = |payload: &Value| -> Result<(reqwest::StatusCode, String), String> {
+        // Retry briefly when the model is overloaded ("high demand") or rate limited.
+        let mut attempt = 0;
+        loop {
+            let resp = client
+                .post(&url)
+                .header("x-goog-api-key", api_key.trim())
+                .json(payload)
+                .send()
+                .map_err(|e| format!("Could not reach Gemini: {e}"))?;
+            let status = resp.status();
+            let text = resp.text().unwrap_or_default();
+            let busy = matches!(status.as_u16(), 429 | 500 | 503);
+            if !busy || attempt >= 2 {
+                return Ok((status, text));
+            }
+            attempt += 1;
+            std::thread::sleep(Duration::from_millis(1000 * attempt));
+        }
     };
 
-    let (mut status, mut text) = send(body(true))?;
-    if status.as_u16() == 400 {
-        let lower = text.to_lowercase();
-        if lower.contains("thinking") || lower.contains("budget") {
-            (status, text) = send(body(false))?;
-        }
+    // Start with whatever worked last time for this model, then try the others.
+    let known = THINKING.lock().unwrap().get(&id).copied();
+    let mut order = vec![Thinking::Budget, Thinking::Minimal, Thinking::Low, Thinking::Default];
+    if let Some(k) = known {
+        order.retain(|t| *t != k);
+        order.insert(0, k);
     }
+    let mut result = None;
+    for thinking in order {
+        let (status, text) = send(&body(thinking))?;
+        if status.as_u16() == 400 && thinking != Thinking::Default {
+            // Probably the thinking setting; try the next one.
+            result = Some((status, text));
+            continue;
+        }
+        if status.is_success() {
+            THINKING.lock().unwrap().insert(id.clone(), thinking);
+        }
+        result = Some((status, text));
+        break;
+    }
+    let (status, text) = result.expect("at least one attempt");
     if !status.is_success() {
         return Err(error_message(&text, status));
     }

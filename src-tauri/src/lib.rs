@@ -103,7 +103,8 @@ fn controller(app: AppHandle, shared: Arc<Shared>, rx: Receiver<Cmd>) {
                 overlay::hide(&app);
                 Phase::Idle
             }
-            (Some(Cmd::Cancel), Phase::Transcribing(_) | Phase::Pending(_)) => {
+            // Also dismisses an error or message shown while idle.
+            (Some(Cmd::Cancel), Phase::Idle | Phase::Transcribing(_) | Phase::Pending(_)) => {
                 overlay::hide(&app);
                 Phase::Idle
             }
