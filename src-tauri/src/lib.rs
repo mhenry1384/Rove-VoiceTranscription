@@ -414,7 +414,10 @@ pub fn run() {
         })
         .setup(|app| {
             #[cfg(target_os = "macos")]
-            app.set_activation_policy(tauri::ActivationPolicy::Accessory);
+            {
+                app.set_activation_policy(tauri::ActivationPolicy::Accessory);
+                focus::request_access();
+            }
 
             let handle = app.handle().clone();
             let config_dir = app.path().app_config_dir()?;

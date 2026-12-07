@@ -6,7 +6,7 @@
 pub use windows_impl::Probe;
 
 #[cfg(target_os = "macos")]
-pub use mac_impl::Probe;
+pub use mac_impl::{request_access, Probe};
 
 #[cfg(not(any(windows, target_os = "macos")))]
 pub struct Probe;
@@ -110,6 +110,7 @@ mod mac_impl {
     #[link(name = "ApplicationServices", kind = "framework")]
     extern "C" {
         fn AXIsProcessTrusted() -> u8;
+        fn AXIsProcessTrustedWithOptions(options: CFTypeRef) -> u8;
         fn AXUIElementCreateSystemWide() -> AXUIElementRef;
         fn AXUIElementCopyAttributeValue(
             element: AXUIElementRef,
@@ -121,6 +122,21 @@ mod mac_impl {
             attribute: CFStringRef,
             settable: *mut u8,
         ) -> i32;
+    }
+
+    /// Asks macOS for the Accessibility permission (shows the system prompt once)
+    /// if the app doesn't have it yet. The shortcut, pasting and text box detection
+    /// all need it.
+    pub fn request_access() {
+        use core_foundation::boolean::CFBoolean;
+        use core_foundation::dictionary::CFDictionary;
+        let options = CFDictionary::from_CFType_pairs(&[(
+            CFString::from_static_string("AXTrustedCheckOptionPrompt"),
+            CFBoolean::true_value(),
+        )]);
+        unsafe {
+            AXIsProcessTrustedWithOptions(options.as_concrete_TypeRef() as CFTypeRef);
+        }
     }
 
     pub struct Probe;

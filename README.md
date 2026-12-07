@@ -23,23 +23,42 @@ with it, so Right Alt still works normally in combinations.
 2. Run the app; the settings window opens. Paste the key. The default model is
    `gemini-flash-latest`; "Load list" shows the others and checks the key.
 
-The key is stored in plain text in the app's config folder
-(`%APPDATA%\com.rove.voicetranscription\settings.json` on Windows).
+The key is stored in plain text in the app's config folder, never in this repository:
+`%APPDATA%\com.rove.voicetranscription\settings.json` on Windows,
+`~/Library/Application Support/com.rove.voicetranscription/settings.json` on macOS.
 
 ## Platforms
 
 - **Windows**: fully supported.
-- **macOS**: needs Accessibility permission (for the shortcut, pasting and text box detection)
-  and Microphone permission. Not yet tested.
+- **macOS**: on first launch macOS asks for Accessibility permission (System Settings >
+  Privacy & Security > Accessibility). Turn it on for Rove VoiceTranscription: the shortcut,
+  pasting and text box detection all need it. The microphone permission is asked for on the
+  first recording. A locally built app is only ad-hoc signed, so after a rebuild macOS may
+  treat it as a new app: if the shortcut stops working, remove the app from the Accessibility
+  list and add it again.
 - **Linux**: X11 only (the key listener doesn't work on Wayland). Text box detection isn't
   available, so text is always pasted right away.
 
 ## Development
 
+Windows:
+
 ```powershell
 pnpm install
 pnpm build          # release exe at src-tauri/target/release/rove-voicetranscription.exe
-powershell -ExecutionPolicy Bypass -File scripts\register.ps1   # Start menu shortcut
+powershell -ExecutionPolicy Bypass -File scripts
+egister.ps1   # Start menu shortcut
 ```
+
+macOS:
+
+```sh
+pnpm install
+pnpm tauri build --bundles app
+open "src-tauri/target/release/bundle/macos/Rove VoiceTranscription.app"
+```
+
+The app lives in the menu bar (no Dock icon). Run it from the `.app` bundle, not the bare
+binary, so macOS shows the microphone prompt and lists the app under Accessibility.
 
 Recordings are limited to 7 minutes (Gemini's 20 MB limit for inline audio).

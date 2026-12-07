@@ -2,9 +2,9 @@
 //! "tap Right Alt" or "double-tap Left Ctrl". Plain key combinations go
 //! through tauri-plugin-global-shortcut instead (see lib.rs).
 //!
-//! Windows uses a low-level keyboard hook (WH_KEYBOARD_LL) so injected events
-//! (our own Ctrl+V) can be told apart from real key presses. macOS and Linux
-//! (X11) use rdev.
+//! Windows uses a low-level keyboard hook (WH_KEYBOARD_LL) and macOS a
+//! listen-only Quartz event tap; both can tell our own injected Ctrl/Cmd+V apart
+//! from real key presses. Linux (X11) uses rdev.
 
 use crate::Cmd;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
@@ -147,7 +147,14 @@ fn modifiers_down() -> bool {
         .any(|k| unsafe { GetAsyncKeyState(k.0 as i32) } as u16 & 0x8000 != 0)
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "macos")]
+fn modifiers_down() -> bool {
+    // Shift, Control, Option, Command.
+    const MASK: u64 = 0x20000 | 0x40000 | 0x80000 | 0x100000;
+    unsafe { mac::CGEventSourceFlagsState(mac::COMBINED_SESSION_STATE) & MASK != 0 }
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
 fn modifiers_down() -> bool {
     MODS.load(Ordering::SeqCst) != 0
 }
@@ -308,7 +315,122 @@ fn listen() {
     }
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "macos")]
+mod mac {
+    use std::ffi::c_void;
+
+    pub type CFTypeRef = *const c_void;
+    pub type CGEventRef = *mut c_void;
+    pub type Callback =
+        extern "C" fn(proxy: *mut c_void, kind: u32, event: CGEventRef, user: *mut c_void) -> CGEventRef;
+
+    pub const COMBINED_SESSION_STATE: i32 = 0;
+    pub const SESSION_TAP: u32 = 1;
+    pub const HEAD_INSERT: u32 = 0;
+    pub const LISTEN_ONLY: u32 = 1;
+    pub const KEY_DOWN: u32 = 10;
+    pub const KEY_UP: u32 = 11;
+    pub const FLAGS_CHANGED: u32 = 12;
+    pub const TAP_DISABLED_BY_TIMEOUT: u32 = 0xFFFF_FFFE;
+    pub const TAP_DISABLED_BY_USER_INPUT: u32 = 0xFFFF_FFFF;
+    pub const FIELD_KEYCODE: u32 = 9;
+    pub const FIELD_SOURCE_PID: u32 = 41;
+
+    #[link(name = "CoreGraphics", kind = "framework")]
+    extern "C" {
+        pub fn CGEventTapCreate(
+            tap: u32,
+            place: u32,
+            options: u32,
+            events: u64,
+            callback: Callback,
+            user: *mut c_void,
+        ) -> CFTypeRef;
+        pub fn CGEventTapEnable(tap: CFTypeRef, enable: bool);
+        pub fn CGEventGetIntegerValueField(event: CGEventRef, field: u32) -> i64;
+        pub fn CGEventGetFlags(event: CGEventRef) -> u64;
+        pub fn CGEventSourceFlagsState(state: i32) -> u64;
+    }
+
+    #[link(name = "CoreFoundation", kind = "framework")]
+    extern "C" {
+        pub static kCFRunLoopCommonModes: CFTypeRef;
+        pub fn CFMachPortCreateRunLoopSource(alloc: CFTypeRef, port: CFTypeRef, order: isize) -> CFTypeRef;
+        pub fn CFRunLoopGetCurrent() -> CFTypeRef;
+        pub fn CFRunLoopAddSource(rl: CFTypeRef, source: CFTypeRef, mode: CFTypeRef);
+        pub fn CFRunLoopRun();
+    }
+}
+
+/// macOS: a listen-only event tap on its own run loop thread. It needs the
+/// Accessibility (or Input Monitoring) permission; until that is granted the tap
+/// can't be created, so keep trying.
+#[cfg(target_os = "macos")]
+fn listen() {
+    use mac::*;
+    use std::ffi::c_void;
+    use std::sync::atomic::AtomicPtr;
+
+    static TAP: AtomicPtr<c_void> = AtomicPtr::new(std::ptr::null_mut());
+
+    extern "C" fn callback(_proxy: *mut c_void, kind: u32, event: CGEventRef, _user: *mut c_void) -> CGEventRef {
+        unsafe {
+            if kind == TAP_DISABLED_BY_TIMEOUT || kind == TAP_DISABLED_BY_USER_INPUT {
+                let tap = TAP.load(Ordering::SeqCst);
+                if !tap.is_null() {
+                    CGEventTapEnable(tap, true);
+                }
+                return event;
+            }
+            let own = CGEventGetIntegerValueField(event, FIELD_SOURCE_PID) == std::process::id() as i64;
+            if own || INJECTING.load(Ordering::SeqCst) {
+                return event;
+            }
+            let code = CGEventGetIntegerValueField(event, FIELD_KEYCODE);
+            match kind {
+                KEY_DOWN | KEY_UP => {
+                    let k = if code == 53 { K::Esc } else { K::Other };
+                    handle(k, kind == KEY_DOWN);
+                }
+                FLAGS_CHANGED => {
+                    // Device-dependent flag bit for each left/right modifier key.
+                    let (k, bit) = match code {
+                        58 => (K::LAlt, 0x20),
+                        61 => (K::RAlt, 0x40),
+                        59 => (K::LCtrl, 0x1),
+                        62 => (K::RCtrl, 0x2000),
+                        56 => (K::LShift, 0x2),
+                        60 => (K::RShift, 0x4),
+                        55 => (K::LMeta, 0x8),
+                        54 => (K::RMeta, 0x10),
+                        _ => return event,
+                    };
+                    handle(k, CGEventGetFlags(event) & bit != 0);
+                }
+                _ => {}
+            }
+        }
+        event
+    }
+
+    let mask = (1u64 << KEY_DOWN) | (1u64 << KEY_UP) | (1u64 << FLAGS_CHANGED);
+    unsafe {
+        let tap = loop {
+            let tap = CGEventTapCreate(SESSION_TAP, HEAD_INSERT, LISTEN_ONLY, mask, callback, std::ptr::null_mut());
+            if !tap.is_null() {
+                break tap;
+            }
+            std::thread::sleep(Duration::from_secs(2));
+        };
+        TAP.store(tap as *mut c_void, Ordering::SeqCst);
+        let source = CFMachPortCreateRunLoopSource(std::ptr::null(), tap, 0);
+        CFRunLoopAddSource(CFRunLoopGetCurrent(), source, kCFRunLoopCommonModes);
+        CGEventTapEnable(tap, true);
+        CFRunLoopRun();
+    }
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
 fn listen() {
     use rdev::{EventType, Key};
     let map = |key: Key| match key {

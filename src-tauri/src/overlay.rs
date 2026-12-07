@@ -32,7 +32,14 @@ pub fn prepare(app: &AppHandle) {
             }
         }
     }
-    #[cfg(not(windows))]
+    // macOS: never become the key window (so focus stays in the app being typed
+    // into), and show on every Space, including over full-screen apps.
+    #[cfg(target_os = "macos")]
+    if let Some(w) = window(app) {
+        let _ = w.set_focusable(false);
+        let _ = w.set_visible_on_all_workspaces(true);
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
     let _ = app;
 }
 
