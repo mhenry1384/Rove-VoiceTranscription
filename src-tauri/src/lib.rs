@@ -147,6 +147,7 @@ fn start_recording(app: &AppHandle, shared: &Shared) -> Phase {
     }
     match audio::Recorder::start(app.clone(), microphone) {
         Ok(rec) => {
+            gemini::warm_up();
             overlay::show(app, "recording", "");
             Phase::Recording(rec, Instant::now())
         }
@@ -173,6 +174,7 @@ fn stop_recording(app: &AppHandle, shared: &Shared, rec: audio::Recorder, next_i
 
     *next_id += 1;
     let id = *next_id;
+    let seconds = captured.seconds();
     let wav = audio::to_wav(&captured.samples, audio::TARGET_RATE);
     let (key, model, extra) = {
         let s = shared.settings.lock().unwrap();
@@ -180,7 +182,7 @@ fn stop_recording(app: &AppHandle, shared: &Shared, rec: audio::Recorder, next_i
     };
     let tx = shared.tx.clone();
     std::thread::spawn(move || {
-        let result = gemini::transcribe(&key, &model, &wav, &extra);
+        let result = gemini::transcribe(&key, &model, &wav, seconds, &extra);
         let _ = tx.send(Cmd::Transcribed(id, result));
     });
     overlay::show(app, "transcribing", "");
@@ -421,6 +423,7 @@ pub fn run() {
 
             let handle = app.handle().clone();
             let config_dir = app.path().app_config_dir()?;
+            gemini::init(config_dir.clone());
             let settings = settings::load_settings(&config_dir);
             let history = settings::load_history(&config_dir);
             let (tx, rx) = channel();

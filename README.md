@@ -28,6 +28,11 @@ The key is stored in plain text in the app's config folder, never in this reposi
 `%APPDATA%\com.rove.voicetranscription\settings.json` on Windows,
 `~/Library/Application Support/com.rove.voicetranscription/settings.json` on macOS.
 
+Each transcription adds a line to `transcriptions.log` in the same folder: the model, the
+audio length, the total time, and every request made to Gemini with its status and time
+(for example `Budget 503 2104ms, Budget 200 812ms` is one busy reply and a retry). Use it
+to see where the time goes when a transcription is slow.
+
 ## Platforms
 
 - **Windows**: fully supported.
