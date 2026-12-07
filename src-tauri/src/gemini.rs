@@ -96,7 +96,7 @@ fn model_id(model: &str) -> String {
     let m = model.trim();
     let m = m.strip_prefix("models/").unwrap_or(m);
     if m.is_empty() {
-        "gemini-flash-latest".into()
+        "gemini-3.1-flash-lite".into()
     } else {
         m.into()
     }

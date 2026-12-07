@@ -18,6 +18,8 @@ const HOTKEYS = [
   ["combo", "Key combination…"],
 ];
 
+const DEFAULT_MODEL = "gemini-3.1-flash-lite";
+
 const $ = (id) => document.getElementById(id);
 const status = $("status");
 let settings = null;
@@ -44,7 +46,7 @@ function readForm() {
   return {
     ...settings,
     apiKey: $("api-key").value.trim(),
-    model: $("model").value.trim() || "gemini-flash-latest",
+    model: $("model").value.trim() || DEFAULT_MODEL,
     hotkey: $("hotkey").value,
     hotkeyMode: document.querySelector('input[name="mode"]:checked')?.value || "toggle",
     combo: $("combo").value.trim(),
@@ -129,26 +131,97 @@ async function loadMicrophones() {
   fillSelect($("microphone"), options, settings.microphone);
 }
 
-async function loadModels() {
-  const button = $("load-models");
+// Model picker. The list always shows every model, whatever is typed in the box.
+let modelNames = null; // loaded from Google the first time the list is opened
+let activeIndex = -1;
+
+async function fetchModels() {
+  const button = $("show-models");
   button.disabled = true;
   showStatus("Checking key…");
   try {
     const models = await invoke("list_models", { apiKey: $("api-key").value });
-    $("models").replaceChildren(
-      ...["gemini-flash-latest", "gemini-flash-lite-latest", ...models].map((m) => {
-        const o = document.createElement("option");
-        o.value = m;
-        return o;
-      }),
-    );
+    modelNames = [...new Set([DEFAULT_MODEL, ...models])].sort();
     showStatus(`Key works · ${models.length} models`);
-    $("model").focus();
   } catch (e) {
     showStatus(String(e), true);
   } finally {
     button.disabled = false;
   }
+}
+
+function modelListOpen() {
+  return !$("model-list").hidden;
+}
+
+function setActive(index) {
+  const items = $("model-list").children;
+  if (!items.length) return;
+  activeIndex = (index + items.length) % items.length;
+  [...items].forEach((li, i) => li.classList.toggle("active", i === activeIndex));
+  items[activeIndex].scrollIntoView({ block: "nearest" });
+}
+
+function closeModelList() {
+  $("model-list").hidden = true;
+  $("show-models").setAttribute("aria-expanded", "false");
+  activeIndex = -1;
+}
+
+function pickModel(name) {
+  $("model").value = name;
+  closeModelList();
+  $("model").focus();
+  save();
+}
+
+async function openModelList() {
+  if (!modelNames) await fetchModels();
+  if (!modelNames) return;
+  const current = $("model").value.trim();
+  const list = $("model-list");
+  list.replaceChildren(
+    ...modelNames.map((name) => {
+      const li = document.createElement("li");
+      li.textContent = name;
+      li.setAttribute("role", "option");
+      if (name === current) li.classList.add("current");
+      // mousedown, so the text box doesn't lose focus first.
+      li.addEventListener("mousedown", (e) => {
+        e.preventDefault();
+        pickModel(name);
+      });
+      return li;
+    }),
+  );
+  list.hidden = false;
+  $("show-models").setAttribute("aria-expanded", "true");
+  setActive(Math.max(0, modelNames.indexOf(current)));
+}
+
+function setUpModelPicker() {
+  $("show-models").addEventListener("click", () => {
+    if (modelListOpen()) closeModelList();
+    else openModelList();
+  });
+  $("model").addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      if (!modelListOpen()) openModelList();
+      else setActive(activeIndex + (e.key === "ArrowDown" ? 1 : -1));
+    } else if (e.key === "Enter" && modelListOpen() && activeIndex >= 0) {
+      e.preventDefault();
+      pickModel(modelNames[activeIndex]);
+    } else if (e.key === "Escape" && modelListOpen()) {
+      e.preventDefault();
+      closeModelList();
+    }
+  });
+  document.addEventListener("mousedown", (e) => {
+    if (modelListOpen() && !e.target.closest(".combo")) closeModelList();
+  });
+  // A different key may see different models.
+  $("api-key").addEventListener("input", () => (modelNames = null));
 }
 
 async function init() {
@@ -196,7 +269,7 @@ async function init() {
     e.preventDefault();
     invoke("open_url", { url: "https://aistudio.google.com/apikey" });
   });
-  $("load-models").addEventListener("click", loadModels);
+  setUpModelPicker();
   $("clear-history").addEventListener("click", async () => {
     await invoke("clear_history");
     loadHistory();

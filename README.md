@@ -22,7 +22,8 @@ with it, so Right Alt still works normally in combinations.
 
 1. Get a free API key at <https://aistudio.google.com/apikey>.
 2. Run the app; the settings window opens. Paste the key. The default model is
-   `gemini-flash-latest`; "Load list" shows the others and checks the key.
+   `gemini-3.1-flash-lite`, the fastest in testing; the ▾ button next to it lists every model
+   the key can use (and checks the key).
 
 The key is stored in plain text in the app's config folder, never in this repository:
 `%APPDATA%\com.rove.voicetranscription\settings.json` on Windows,

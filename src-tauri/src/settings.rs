@@ -27,7 +27,7 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             api_key: String::new(),
-            model: "gemini-flash-latest".into(),
+            model: "gemini-3.1-flash-lite".into(),
             hotkey: "right_alt".into(),
             hotkey_mode: "toggle".into(),
             combo: "CommandOrControl+Shift+Space".into(),

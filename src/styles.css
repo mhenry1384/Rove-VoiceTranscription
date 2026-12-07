@@ -70,6 +70,29 @@ h2 { margin: 0 0 10px; font-size: 14px; }
 
 .row { display: flex; gap: 6px; }
 .row input { flex: 1; }
+.field > label { font-weight: 600; font-size: 13px; }
+
+/* Model picker: a text box plus a list of every model (not filtered by the text). */
+.combo { position: relative; }
+.menu {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 0;
+  right: 0;
+  z-index: 10;
+  max-height: 260px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 18%);
+}
+.menu li { padding: 4px 10px; cursor: pointer; font-size: 13px; }
+.menu li:hover, .menu li.active { background: color-mix(in srgb, var(--accent) 16%, var(--bg)); }
+.menu li.current { font-weight: 600; }
 
 input[type="text"], input[type="password"], select, textarea {
   width: 100%;

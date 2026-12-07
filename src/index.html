@@ -62,15 +62,15 @@
           </div>
           <small>Get a free key at <a href="#" id="key-link">aistudio.google.com/apikey</a>.</small>
         </label>
-        <label class="field">
-          <span>Model</span>
-          <div class="row">
-            <input id="model" type="text" list="models" spellcheck="false" />
-            <button type="button" id="load-models" class="small">Load list</button>
+        <div class="field">
+          <label for="model">Model</label>
+          <div class="row combo">
+            <input id="model" type="text" spellcheck="false" autocomplete="off" />
+            <button type="button" id="show-models" class="small" title="Show all models" aria-haspopup="listbox" aria-expanded="false">▾</button>
+            <ul id="model-list" class="menu" role="listbox" hidden></ul>
           </div>
-          <datalist id="models"></datalist>
-          <small><code>gemini-flash-latest</code> is fast and free. "Load list" also checks that your key works.</small>
-        </label>
+          <small><code>gemini-3.1-flash-lite</code> is the fastest in testing. ▾ lists every model your key can use, which also checks that the key works.</small>
+        </div>
         <label class="field">
           <span>Extra instructions (optional)</span>
           <textarea id="extra" rows="3" placeholder="e.g. Leave out filler words like um and uh. Names I use: Rove, Tauri."></textarea>
