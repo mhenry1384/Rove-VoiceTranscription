@@ -14,6 +14,7 @@ Press a key, talk, and what you said is typed into the text box you're working i
 
 Right Alt, Right Ctrl, Right Shift, double-tap Left Ctrl, double-tap Right Ctrl, double-tap
 Left Shift, double-tap Left Alt, or any key combination (e.g. `CommandOrControl+Shift+Space`).
+On macOS, Alt is Option, and Right Command replaces Right Ctrl (Macs have no Right Control key).
 Each works as press-to-toggle or hold-to-talk. A tap only counts when no other key is pressed
 with it, so Right Alt still works normally in combinations.
 

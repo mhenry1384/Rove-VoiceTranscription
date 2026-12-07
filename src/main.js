@@ -4,13 +4,15 @@ const { getVersion } = window.__TAURI__.app;
 
 const isMac = navigator.userAgent.includes("Mac");
 const alt = isMac ? "Option" : "Alt";
+const ctrl = isMac ? "Control" : "Ctrl";
 
+// Macs have no Right Control key, so offer Right Command there instead.
 const HOTKEYS = [
   ["right_alt", `Right ${alt}`],
-  ["right_ctrl", "Right Ctrl"],
+  isMac ? ["right_cmd", "Right Command"] : ["right_ctrl", "Right Ctrl"],
   ["right_shift", "Right Shift"],
-  ["double_left_ctrl", "Double-tap Left Ctrl"],
-  ["double_right_ctrl", "Double-tap Right Ctrl"],
+  ["double_left_ctrl", `Double-tap Left ${ctrl}`],
+  isMac ? ["double_right_cmd", "Double-tap Right Command"] : ["double_right_ctrl", "Double-tap Right Ctrl"],
   ["double_left_shift", "Double-tap Left Shift"],
   ["double_left_alt", `Double-tap Left ${alt}`],
   ["combo", "Key combination…"],

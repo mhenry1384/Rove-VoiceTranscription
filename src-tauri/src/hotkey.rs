@@ -58,6 +58,8 @@ impl Trigger {
             "double_right_ctrl" => Trigger::DoubleTap(K::RCtrl),
             "double_left_shift" => Trigger::DoubleTap(K::LShift),
             "double_left_alt" => Trigger::DoubleTap(K::LAlt),
+            "right_cmd" => Trigger::Tap(K::RMeta),
+            "double_right_cmd" => Trigger::DoubleTap(K::RMeta),
             _ => return None,
         })
     }
