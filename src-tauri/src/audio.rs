@@ -22,8 +22,36 @@ impl Captured {
         self.samples.len() as f32 / TARGET_RATE as f32
     }
 
-    pub fn peak(&self) -> f32 {
-        self.samples.iter().fold(0.0f32, |m, s| m.max(s.abs()))
+    /// A simple voice check: does the recording hold enough loud-enough sound, well
+    /// above its own background noise, to be speech? Room noise, breathing and the
+    /// click of the shortcut key don't count. Gemini tends to invent a transcript for
+    /// silence, so silent recordings are never sent.
+    pub fn has_speech(&self) -> bool {
+        const FRAME: usize = (TARGET_RATE as usize) * 30 / 1000; // 30 ms
+        /// Total time above the threshold needed to count as speech.
+        const MIN_SPEECH_SECONDS: f32 = 0.3;
+        /// Quietest frame level that can be speech, whatever the noise floor.
+        const MIN_LEVEL: f32 = 0.012;
+
+        let mut levels: Vec<f32> = self
+            .samples
+            .chunks(FRAME)
+            .filter(|c| c.len() == FRAME)
+            .map(|c| (c.iter().map(|s| s * s).sum::<f32>() / FRAME as f32).sqrt())
+            .collect();
+        if levels.is_empty() {
+            return false;
+        }
+        let threshold = {
+            let mut sorted = levels.clone();
+            sorted.sort_by(|a, b| a.total_cmp(b));
+            // The quietest fifth of the recording is taken as background noise.
+            let noise = sorted[sorted.len() / 5];
+            (noise * 3.0).max(MIN_LEVEL)
+        };
+        levels.retain(|l| *l > threshold);
+        let speech_seconds = levels.len() as f32 * FRAME as f32 / TARGET_RATE as f32;
+        speech_seconds >= MIN_SPEECH_SECONDS
     }
 }
 

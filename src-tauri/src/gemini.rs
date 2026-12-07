@@ -11,7 +11,7 @@ const API: &str = "https://generativelanguage.googleapis.com/v1beta";
 const PROMPT: &str = "You are a speech-to-text engine. Transcribe the speech in the audio \
 exactly as spoken, in the language it is spoken in, with correct punctuation and \
 capitalization. Output only the transcript: no commentary, labels, quotes, or timestamps. \
-If there is no intelligible speech, output nothing at all.";
+If there is no intelligible speech, output nothing at all: never guess, invent, or fill in words that were not clearly spoken.";
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Thinking {

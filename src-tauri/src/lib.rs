@@ -22,8 +22,6 @@ use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 const MAX_RECORDING: Duration = Duration::from_secs(7 * 60);
 /// Shorter recordings are treated as an accidental key press.
 const MIN_SECONDS: f32 = 0.35;
-/// Recordings whose loudest sample is below this are treated as silence.
-const SILENCE_PEAK: f32 = 0.015;
 
 pub enum Cmd {
     Toggle,
@@ -167,12 +165,9 @@ fn stop_recording(app: &AppHandle, shared: &Shared, rec: audio::Recorder, next_i
             return Phase::Idle;
         }
     };
-    if captured.seconds() < MIN_SECONDS {
+    // Too short, or nothing said: just close, without sending anything.
+    if captured.seconds() < MIN_SECONDS || !captured.has_speech() {
         overlay::hide(app);
-        return Phase::Idle;
-    }
-    if captured.peak() < SILENCE_PEAK {
-        overlay::flash(app, "info", "No speech detected");
         return Phase::Idle;
     }
 
