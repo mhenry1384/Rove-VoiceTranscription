@@ -15,7 +15,10 @@ const API: &str = "https://generativelanguage.googleapis.com/v1beta";
 const PROMPT: &str = "You are a speech-to-text engine. Transcribe the speech in the audio \
 exactly as spoken, in the language it is spoken in, with correct punctuation and \
 capitalization. Output only the transcript: no commentary, labels, quotes, or timestamps. \
-If there is no intelligible speech, output nothing at all: never guess, invent, or fill in words that were not clearly spoken.";
+If there is no intelligible speech (silence, background noise, breathing, music, coughs), \
+output exactly [NO_SPEECH] and nothing else: never guess, invent, or fill in words that \
+were not clearly spoken.";
+const NO_SPEECH: &str = "[NO_SPEECH]";
 
 /// The timing log is moved to `.old` once it grows past this.
 const LOG_MAX_BYTES: u64 = 512 * 1024;
@@ -110,7 +113,7 @@ fn error_message(body: &str, status: reqwest::StatusCode) -> String {
 }
 
 /// UTC time as `YYYY-MM-DD HH:MM:SS`.
-fn timestamp() -> String {
+pub fn timestamp() -> String {
     let secs = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_secs() as i64)
@@ -137,7 +140,7 @@ fn timestamp() -> String {
 /// Appends one line per transcription to `transcriptions.log` in the config folder:
 /// when, which model, how long the audio was, the total time, and every request made
 /// (thinking setting, HTTP status or error, time).
-fn log_line(line: &str) {
+pub fn log_line(line: &str) {
     let Some(dir) = DIR.get() else { return };
     let path = log_path(dir);
     if fs::metadata(&path).is_ok_and(|m| m.len() > LOG_MAX_BYTES) {
@@ -154,6 +157,7 @@ pub fn transcribe(api_key: &str, model: &str, wav: &[u8], seconds: f32, extra: &
     let mut attempts: Vec<String> = Vec::new();
     let result = request(api_key, &id, wav, extra, &mut attempts);
     let outcome = match &result {
+        Ok(text) if text.is_empty() => "no speech".to_string(),
         Ok(text) => format!("ok {} chars", text.chars().count()),
         Err(e) => format!("error: {e}"),
     };
@@ -270,7 +274,7 @@ fn request(api_key: &str, id: &str, wav: &[u8], extra: &str, attempts: &mut Vec<
             return Err(format!("Gemini blocked the request ({reason})"));
         }
     }
-    Ok(transcript.trim().to_string())
+    Ok(transcript.replace(NO_SPEECH, "").trim().to_string())
 }
 
 /// Lists the Gemini models this key can use for generateContent.

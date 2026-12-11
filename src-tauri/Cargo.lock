@@ -3606,7 +3606,7 @@ dependencies = [
 
 [[package]]
 name = "rove-voicetranscription"
-version = "9.0.0"
+version = "10.0.0"
 dependencies = [
  "arboard",
  "base64 0.22.1",

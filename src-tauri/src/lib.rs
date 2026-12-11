@@ -166,9 +166,20 @@ fn stop_recording(app: &AppHandle, shared: &Shared, rec: audio::Recorder, next_i
             return Phase::Idle;
         }
     };
-    // Too short, or nothing said: just close, without sending anything.
-    if captured.seconds() < MIN_SECONDS || !captured.has_speech() {
+    // Too short: an accidental key press, so just close.
+    if captured.seconds() < MIN_SECONDS {
         overlay::hide(app);
+        return Phase::Idle;
+    }
+    // Nothing said: don't send it, but say so and log why.
+    let check = captured.speech_check();
+    if !check.speech {
+        gemini::log_line(&format!(
+            "{} UTC  skipped: no speech detected  audio {:.1}s  speech {:.2}s  noise {:.4}  threshold {:.4}  loudest {:.4}",
+            gemini::timestamp(), captured.seconds(), check.speech_seconds,
+            check.noise, check.threshold, check.loudest,
+        ));
+        overlay::flash(app, "info", "No speech detected");
         return Phase::Idle;
     }
 

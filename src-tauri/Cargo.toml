@@ -1,6 +1,6 @@
 [package]
 name = "rove-voicetranscription"
-version = "9.0.0"
+version = "10.0.0"
 description = "Press a key, talk, and your words are typed into the focused text box"
 authors = ["you"]
 edition = "2021"
